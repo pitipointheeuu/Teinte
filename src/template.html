@@ -1,0 +1,131 @@
+<title>Teinte LUT Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;700&display=swap">
+<style>
+/*__STYLE__*/
+</style>
+
+<div id="app">
+  <div id="ambient" aria-hidden="true"></div>
+  <canvas id="view" aria-label="Aperçu de l'image avec le look appliqué"></canvas>
+
+  <div id="stageUi">
+    <div id="split" hidden>
+      <div class="split-line"></div>
+      <button class="split-knob" id="splitKnob" aria-label="Déplacer la séparation avant / après"></button>
+      <button class="split-tag left" id="beforeTag" type="button">Log brut</button>
+      <span class="split-tag right">Avec LUT</span>
+    </div>
+    <div id="beforeBadge" class="badge" hidden>Avant</div>
+    <div id="zoneTip" class="zone-tip" hidden></div>
+    <div id="dropRing" class="drop-ring" hidden></div>
+    <button id="btnSplit" class="fab glass" aria-pressed="false" aria-label="Comparer avant et après"></button>
+    <button id="btnImage" class="fab glass" aria-label="Changer d'image"></button>
+    <button id="btnPlay" class="fab glass" aria-label="Lecture ou pause de la vidéo" hidden></button>
+  </div>
+
+  <header class="topbar">
+    <div class="brand" aria-label="Teinte LUT Lab"><span class="prism" aria-hidden="true"></span><span class="wordmark">Teinte</span></div>
+    <button id="btnProfile" class="chip glass" aria-haspopup="dialog"><span class="chip-k">Entrée</span><span id="profileLabel">Apple Log</span></button>
+    <span class="spacer"></span>
+    <button id="btnUndo" class="icon-btn glass" aria-label="Annuler" disabled></button>
+    <button id="btnRedo" class="icon-btn glass" aria-label="Rétablir" disabled></button>
+  </header>
+
+  <section id="sheet" class="sheet glass" aria-label="Réglages du look">
+    <button id="grabber" class="grabber" aria-label="Réduire ou agrandir le panneau" aria-expanded="true"><span></span></button>
+    <div class="mixrow">
+      <div class="lookname"><span class="eyebrow">Look</span><span id="lookName">Mon look</span></div>
+      <div id="intensityHost" class="mixrow-slider"></div>
+    </div>
+    <div class="panels" id="panels">
+      <div class="panel" id="panel-looks" role="tabpanel" aria-labelledby="tab-looks"></div>
+      <div class="panel" id="panel-tones" role="tabpanel" aria-labelledby="tab-tones" hidden></div>
+      <div class="panel" id="panel-light" role="tabpanel" aria-labelledby="tab-light" hidden></div>
+      <div class="panel" id="panel-colors" role="tabpanel" aria-labelledby="tab-colors" hidden></div>
+      <div class="panel" id="panel-curves" role="tabpanel" aria-labelledby="tab-curves" hidden></div>
+      <div class="panel" id="panel-export" role="tabpanel" aria-labelledby="tab-export" hidden></div>
+    </div>
+    <nav class="tabs" role="tablist" aria-label="Sections">
+      <button role="tab" id="tab-looks" data-tab="looks" aria-selected="true"><i data-icon="looks"></i><span>Looks</span></button>
+      <button role="tab" id="tab-tones" data-tab="tones" aria-selected="false"><i data-icon="tones"></i><span>Teintes</span></button>
+      <button role="tab" id="tab-light" data-tab="light" aria-selected="false"><i data-icon="light"></i><span>Lumière</span></button>
+      <button role="tab" id="tab-colors" data-tab="colors" aria-selected="false"><i data-icon="colors"></i><span>Couleurs</span></button>
+      <button role="tab" id="tab-curves" data-tab="curves" aria-selected="false"><i data-icon="curves"></i><span>Courbes</span></button>
+      <button role="tab" id="tab-export" data-tab="export" aria-selected="false"><i data-icon="export"></i><span>Export</span></button>
+    </nav>
+  </section>
+
+  <div class="modal" id="imageModal" role="dialog" aria-modal="true" aria-labelledby="imageModalTitle" hidden>
+    <div class="modal-card glass">
+      <div class="modal-head"><h2 id="imageModalTitle">Image d'aperçu</h2><button class="icon-btn ghost" data-close aria-label="Fermer"></button></div>
+      <p class="modal-sub">De vraies photos HDR encodées en Apple Log, comme les enregistre ton iPhone. Le bouton de comparaison montre le Log brut à côté de ton LUT.</p>
+      <div class="scene-grid" id="sceneGrid"></div>
+      <p class="fineprint">Photos HDR : Greg Zaal, Dimitrios Savva et Jarod Guest, via Poly Haven (CC0).</p>
+      <div class="field" id="compareRow">
+        <span class="eyebrow">Comparer le LUT avec</span>
+        <div class="seg full" id="compareSeg" role="group" aria-label="Comparer le LUT avec">
+          <button type="button" data-before="log" aria-pressed="true">Log brut</button>
+          <button type="button" data-before="neutral" aria-pressed="false">Sans look</button>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button class="btn" id="btnPickFile"><i data-icon="image"></i>Photo ou vidéo</button>
+        <button class="btn" id="btnTakePhoto"><i data-icon="camera"></i>Prendre une photo</button>
+        <button class="btn" id="btnLiveCam" hidden><i data-icon="camera"></i>Caméra en direct</button>
+      </div>
+      <label class="switch" id="logSwitchRow">
+        <input type="checkbox" id="logSwitch">
+        <span class="switch-ui" aria-hidden="true"></span>
+        <span class="switch-text"><b>Ma photo ou vidéo est déjà en Apple Log</b><small>Pour une image ou un clip filmé en Apple Log : il passe tel quel dans le LUT. Sinon, Teinte simule le Log à partir de ta photo.</small></span>
+      </label>
+    </div>
+  </div>
+
+  <div class="modal" id="profileModal" role="dialog" aria-modal="true" aria-labelledby="profileModalTitle" hidden>
+    <div class="modal-card glass">
+      <div class="modal-head"><h2 id="profileModalTitle">Comment tu filmes ?</h2><button class="icon-btn ghost" data-close aria-label="Fermer"></button></div>
+      <p class="modal-sub">Le LUT doit correspondre au réglage de Blackmagic Camera, sinon les couleurs seront fausses.</p>
+      <div class="choice-list">
+        <button class="choice" data-profile="applelog">
+          <span class="choice-title">Apple Log</span>
+          <span class="choice-text">Tu enregistres en Apple Log (iPhone 15 Pro et plus récents, en ProRes ou HEVC). Le LUT convertit le Log en Rec.709 et ajoute ton look.</span>
+        </button>
+        <button class="choice" data-profile="rec709">
+          <span class="choice-title">Rec.709</span>
+          <span class="choice-text">Tu enregistres en vidéo standard (Rec.709). Le LUT ajoute seulement ton look, sans conversion.</span>
+        </button>
+      </div>
+      <p class="fineprint">Apple Log 2 (iPhone 17 Pro) utilise une gamme de couleurs plus large que Teinte ne gère pas encore : dans Blackmagic Camera, choisis Apple Log.</p>
+    </div>
+  </div>
+
+  <div class="modal" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcomeTitle" hidden>
+    <div class="modal-card glass welcome">
+      <span class="prism big" aria-hidden="true"></span>
+      <h2 id="welcomeTitle">Crée ton look, filme avec.</h2>
+      <ol class="steps">
+        <li><b>Pars d'une carte</b><span>Dans Looks, touche une carte ou lance le dé pour une surprise.</span></li>
+        <li><b>Jette de la couleur</b><span>Glisse une pastille sur l'image : elle teinte la zone touchée, ombres, tons moyens ou lumières.</span></li>
+        <li><b>Exporte et filme</b><span>Exporte le fichier .cube et importe-le dans Blackmagic Camera.</span></li>
+      </ol>
+      <button class="btn primary" id="welcomeGo">C'est parti</button>
+    </div>
+  </div>
+
+  <div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+  <input type="file" id="fileInput" accept="image/*,video/*" hidden>
+  <input type="file" id="cameraInput" accept="image/*" capture="environment" hidden>
+</div>
+
+<script>
+/*__ENGINE__*/
+</script>
+<script>
+/*__SCENES__*/
+</script>
+<script>
+/*__APP__*/
+</script>
